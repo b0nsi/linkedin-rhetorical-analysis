@@ -1,0 +1,67 @@
+[project]
+name = "postanalysis"
+version = "0.1.0"
+description = "LinkedIn rhetorical homogeneity analyzer — digital humanities NLP pipeline"
+readme = "README.md"
+license = {text = "CC-BY-NC-SA-4.0"}
+authors = [{name = "<insert your name>"}]
+requires-python = ">=3.11"
+
+dependencies = [
+    # Data
+    "pandas>=2.2",
+    "openpyxl>=3.1",
+    "pyarrow>=15.0",           # Parquet backend
+
+    # NLP — core (spaCy 3.x excluded: incompatible with Python 3.14)
+    "nltk>=3.8",
+
+    # Embeddings & topic modeling
+    "sentence-transformers>=3.0",
+    "bertopic>=0.16",
+
+    # Dimensionality reduction & clustering
+    "umap-learn>=0.5",
+    "hdbscan>=0.8",
+    "scikit-learn>=1.4",
+
+    # LLM
+    "anthropic>=0.40",
+
+    # Visualization
+    "plotly>=5.20",
+    "seaborn>=0.13",
+    "matplotlib>=3.8",
+    "wordcloud>=1.9",
+    "networkx>=3.2",
+    "kaleido>=0.2",            # plotly static export
+
+    # Config & utilities
+    "pydantic-settings>=2.2",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "rich>=13.7",              # Pretty terminal output
+    "tqdm>=4.66",
+
+]
+
+[project.optional-dependencies]
+ollama = [
+    "ollama>=0.4",             # Required for Ollama local backend
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

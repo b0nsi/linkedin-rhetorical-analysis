@@ -1,0 +1,88 @@
+data:
+  raw_file: "data/raw/linkedin_posts.xlsx"
+  text_column: "text"
+  date_column: "date"
+  min_word_count: 10        # Drop posts with fewer words after cleaning
+                            # NOTE: raise to 30 on next --force-recompute; posts <30 words
+                            # lack sufficient structure for hook/schema/CTA analysis
+
+preprocessing:
+  remove_hashtags_from_text: true
+  keep_hashtags_as_metadata: true
+  remove_emojis: false      # Keep as metadata-coded features instead
+  normalize_unicode: true
+  language_filter: "en"     # Set to null to keep all languages
+  opening_hook_chars: 200   # Characters examined for opening hook pattern matching
+
+embeddings:
+  model: "all-mpnet-base-v2"              # Switch to paraphrase-multilingual-mpnet-base-v2 if multilingual
+  batch_size: 32
+  normalize_embeddings: true
+
+umap:
+  n_neighbors: 15
+  min_dist: 0.1             # For 2D visualization (readable scatter)
+  min_dist_cluster: 0.0     # For clustering input — preserve local density for HDBSCAN
+  metric: "cosine"
+  n_components_cluster: 5   # For HDBSCAN input
+  n_components_viz: 2       # For 2D scatter plot
+  random_state: 42
+
+hdbscan:
+  min_cluster_size: 8       # Minimum posts to form a cluster (tune for 160-post corpus)
+  min_samples: 5            # Conservative core point detection (≥ min_cluster_size/2)
+  cluster_selection_epsilon: 0.0
+  cluster_selection_method: "eom"  # "eom" (excess-of-mass, default) | "leaf" (finer-grained)
+  metric: "euclidean"       # Applied to UMAP output
+
+kmeans:
+  k_range: [3, 12]          # Sweep range for elbow/silhouette analysis
+  random_state: 42
+  n_init: 20
+
+tfidf:
+  max_features: 5000        # Vocabulary cap; reduce to 2000 for small corpora
+  min_df: 2                 # Ignore terms appearing in fewer than N documents
+  max_df: 0.90              # Ignore terms appearing in more than 90% of documents
+  ngram_range: [1, 2]       # Unigrams + bigrams; set to [1,1] for unigrams only
+  sublinear_tf: true        # Apply log(1+tf) — dampens high-frequency term dominance
+
+bertopic:
+  nr_topics: "auto"         # Or set integer for forced topic count
+  min_topic_size: 5         # NOTE: consider aligning to hdbscan.min_cluster_size (8) on next recompute
+  top_n_words: 10
+  min_df: 2                 # Minimum document frequency for CountVectorizer terms
+
+llm:
+  backend: "anthropic"      # "anthropic" | "ollama" (local via Ollama server)
+  model: "claude-opus-4-6"  # Anthropic: claude-opus-4-6 | Ollama: llama3.2, mistral, etc.
+  ollama_base_url: "http://localhost:11434"  # Only used when backend: ollama
+  max_tokens: 2048          # Cap for structured JSON calls (classification, framing, cluster synthesis).
+                            # Article generation ignores this and uses the model's full output capacity.
+  model_max_tokens: 8192    # Fallback ceiling when a caller passes max_tokens=None (article generation).
+                            # Must not exceed the model's documented output limit.
+  temperature: 0.2          # Low temperature for consistent structured output
+  use_cache: true
+  cache_dir: "data/.llm_cache"
+  ai_tell_threshold: 0.7    # Score above which a post is classified as AI-assisted (used in article stats)
+  classification_confidence_threshold: 0.50  # Min LLM confidence to include hook/closing/other_label
+                                             # in distribution tables. Below this, calls are counted
+                                             # but excluded from per-type breakdowns.
+  max_posts_per_cluster: 25 # Centroid-based sampling cap for cluster synthesis.
+                            # Posts are ranked by HDBSCAN membership probability (highest = most representative).
+                            # At 25 posts × ~350 tokens ≈ 9k input tokens per cluster — safe at any scale.
+                            # Raise to cover full clusters when corpus is small (current max cluster = 29).
+
+visualization:
+  similarity_threshold: 0.45   # Minimum cosine similarity for network edges (calibrated to corpus p85)
+  max_network_edges: 500        # Cap edges for readability
+  output_format:
+    - "html"                    # Interactive
+    - "png"                     # Static
+  png_dpi: 150                  # Resolution for static PNG exports
+  output_dir: "reports/figures"     # Static PNG outputs
+  output_dir_html: "reports/html"   # Interactive HTML outputs
+  color_palette: "tab10"
+  wordcloud_max_words: 60       # Maximum terms displayed per cluster word cloud
+  cdf_sample_n: 100             # Posts sampled for pairwise cosine similarity CDF (speed vs accuracy)
+  histogram_bins: 30            # Bins for lexical diversity histogram

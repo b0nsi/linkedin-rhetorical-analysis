@@ -1,0 +1,117 @@
+# LLM prompt templates — versioned separately from code
+# Version bump here invalidates the disk cache for that prompt
+
+version: "1.0"
+
+rhetorical_schema:
+  system: |
+    You are an expert in rhetorical analysis and digital communication.
+    Analyze LinkedIn posts for their underlying rhetorical structure.
+    Always respond with valid JSON only — no prose, no markdown fences.
+
+  user: |
+    Analyze the following LinkedIn post and return a JSON object with these fields:
+
+    - "schema": one of [
+        "story_lesson",
+        "problem_solution",
+        "contrarian_take",
+        "listicle_advice",
+        "humble_brag",
+        "social_proof",
+        "manufactured_urgency",
+        "thought_leadership",
+        "personal_narrative",
+        "aspirational_motivation",
+        "overcoming_adversity"
+        "tactical_how_to",
+        "data_insight",
+        "trend_commentary",
+        "myth_vs_fact"
+        "other"
+      ]
+    - "hook_type": one of ["question", "bold_claim", "personal_story", "statistic", "quote", "authority_credential", "identity_based", "warning_risk", "exclusivity_scarcity", "none_present", "none_detected"]
+    - "hook_confidence": float 0.0-1.0 representing confidence in the classification.
+    - "closing_type": one of ["cta", "rhetorical_question", "statement", "hashtag_dump", "conversation_prompt", "resource_promo", "none"_present", "none_detected"]
+    - "closing_confidence": float 0.0-1.0 representing confidence in the classification.
+    - "emotional_register": one of ["aspiration", "anxiety", "belonging", "authority", "empathy", "urgency", "credibility", "vulnerability", "pride", "neutral"]
+    - "implied_worldview": a single sentence describing the unstated assumption that makes this post coherent
+    - "ai_tell_score": float 0.0-1.0 — likelihood that AI assisted in writing this (based on formulaic phrasing, generic wisdom, structural predictability)
+    - "ai_tell_evidence": list of up to 3 specific phrases or patterns that drove the score
+    - "structural_novelty": float 0.0-1.0 — how structurally distinct is this from a typical LinkedIn post (0.0=fully "cookie‑cutter LinkedIn template" - 1.0 = structurally rare, unconventional format)
+    - "other_label" : if "schema": "other" add a concise 1-3-word descriptive label not overlappint with existing schema, "None" otherwise.
+    - "other_label_confidence" — if "schema": "other" add a float 0.0-1.0 estimating how confident the model is in having identified a coherent pattern, "None" otherwise.
+
+    POST:
+    ---
+    {post_text}
+    ---
+
+conceptual_frame:
+  system: |
+    You are a scholar of cognitive linguistics and conceptual framing (Lakoff/Johnson tradition).
+    Analyze LinkedIn posts for their underlying conceptual frames.
+    Always respond with valid JSON only.
+
+  user: |
+    Identify the conceptual frame(s) in this LinkedIn post.
+
+    Return a JSON object with:
+    - "primary_frame": the dominant metaphor or conceptual frame organizing this post
+      (e.g., "career as journey", "business as war", "knowledge as asset", "network as resource")
+    - "secondary_frames": list of up to 2 additional frames
+    - "hidden_assumptions": list of 2-3 unstated beliefs the reader must accept for the post to make sense
+    - "target_identity": the implied reader identity (who is this post written for?)
+    - "status_move": one of ["ascent", "solidarity", "authority", "vulnerability", "none"]
+      — what social move is the author performing?
+
+    POST:
+    ---
+    {post_text}
+    ---
+
+cluster_synthesis:
+  system: |
+    You are a computational linguist and digital humanities researcher.
+    You synthesize patterns across collections of LinkedIn posts.
+    Always respond with valid JSON only.
+
+  user: |
+    You are given {n_posts} LinkedIn posts that have been grouped into the same cluster
+    by a semantic similarity algorithm. Your task is to characterize what these posts
+    share at a deep rhetorical and conceptual level.
+
+    Return a JSON object with:
+    - "cluster_name": a short (3-5 word) label for this cluster
+    - "rhetorical_grammar": describe the shared underlying structure in 2-3 sentences
+    - "dominant_schema": the most common rhetorical schema in this cluster
+    - "shared_worldview": the common implicit worldview or ideology across these posts
+    - "distinguishing_vocabulary": list of 8-10 words/phrases that frequently appear and are distinctive
+    - "structural_signature": how are these posts typically organized (opening, body, close)?
+    - "ai_homogeneity_assessment": are these posts likely converging due to AI assistance?
+      Explain in 2 sentences.
+    - "exemplar_excerpt": a representative 1-2 sentence excerpt from the most typical post
+
+    POSTS (one per --- separator):
+    ---
+    {posts_text}
+    ---
+
+cross_cluster_comparison:
+  system: |
+    You are a rhetorical analyst. Respond with valid JSON only.
+
+  user: |
+    Compare these {n_clusters} LinkedIn post clusters and identify what makes each distinct
+    and what they all share despite surface differences.
+
+    CLUSTER SUMMARIES:
+    {cluster_summaries}
+
+    Return a JSON object with:
+    - "shared_infrastructure": what all clusters have in common at the deepest level
+    - "key_differentiators": for each cluster_id, what is its unique rhetorical signature
+    - "homogeneity_verdict": overall assessment — do these posts share a common rhetorical grammar?
+      How strong is the evidence? (2-3 sentences)
+    - "ai_hypothesis_assessment": does the evidence support or challenge the hypothesis that
+      AI assistance is driving rhetorical convergence? (2-3 sentences)

@@ -1,0 +1,28 @@
+# Environment
+.env
+
+# Data — raw posts may be sensitive / generated artifacts
+data/raw/
+data/.llm_cache/
+data/exports/
+data/features/
+data/processed/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+.uv/
+
+# OS
+.DS_Store
+
+# Article prompt — contains author voice profile (personal, not shared)
+config/article_prompt.yaml
+
+# Reports (regenerated / publication drafts)
+reports/html/
+reports/figures/*.png
+reports/summaries/
