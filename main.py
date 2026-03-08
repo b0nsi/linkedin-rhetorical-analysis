@@ -285,6 +285,7 @@ def run_pipeline(
         from src.visualization.network import semantic_similarity_network
         from src.visualization.radar import cluster_radar
         from src.visualization.scatter import (
+            ai_tell_score_histogram,
             lexical_diversity_histogram,
             similarity_cdf,
             umap_scatter_interactive,
@@ -303,6 +304,9 @@ def run_pipeline(
 
         if annotations is not None and "schema" in annotations.columns:
             schema_bar_chart(annotations, df, cluster_names=cluster_names)
+
+        if annotations is not None and "ai_tell_score" in annotations.columns:
+            ai_tell_score_histogram(annotations, df)
     else:
         logger.info("Skipping visualization stage (--skip-viz)")
 

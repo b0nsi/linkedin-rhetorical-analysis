@@ -128,7 +128,9 @@ def similarity_cdf(embeddings: np.ndarray, sample_n: int | None = None) -> go.Fi
     )
     _OUT_HTML.mkdir(parents=True, exist_ok=True)
     fig.write_html(str(_OUT_HTML / "similarity_cdf.html"))
-    logger.info("Saved similarity CDF → %s", _OUT_HTML / "similarity_cdf.html")
+    _OUT.mkdir(parents=True, exist_ok=True)
+    fig.write_image(str(_OUT / "similarity_cdf.png"), scale=2, width=900, height=500)
+    logger.info("Saved similarity CDF → %s + .png", _OUT_HTML / "similarity_cdf.html")
     return fig
 
 
@@ -145,4 +147,69 @@ def lexical_diversity_histogram(df: pd.DataFrame) -> go.Figure:
     _OUT_HTML.mkdir(parents=True, exist_ok=True)
     fig.write_html(str(_OUT_HTML / "lexical_diversity_hist.html"))
     logger.info("Saved lexical diversity histogram")
+    return fig
+
+
+def ai_tell_score_histogram(
+    annotations_df: pd.DataFrame,
+    df: pd.DataFrame | None = None,
+    cluster_col: str = "cluster_hdbscan",
+) -> go.Figure:
+    """Histogram of LLM-assigned AI-tell scores with threshold line.
+
+    Optionally overlays separate traces for clustered vs noise posts when
+    ``df`` is provided (requires ``cluster_hdbscan`` column).
+    """
+    threshold = settings.llm.ai_tell_threshold
+    scores_all = annotations_df["ai_tell_score"].dropna().astype(float)
+
+    fig = go.Figure()
+
+    if df is not None and cluster_col in df.columns:
+        merged = annotations_df[["post_id", "ai_tell_score"]].merge(
+            df[["post_id", cluster_col]], on="post_id", how="left"
+        )
+        clustered = merged[merged[cluster_col] >= 0]["ai_tell_score"].dropna().astype(float)
+        noise = merged[merged[cluster_col] < 0]["ai_tell_score"].dropna().astype(float)
+
+        fig.add_trace(go.Histogram(
+            x=clustered.tolist(),
+            name="Clustered posts",
+            nbinsx=settings.visualization.histogram_bins,
+            opacity=0.75,
+            marker_color="steelblue",
+        ))
+        fig.add_trace(go.Histogram(
+            x=noise.tolist(),
+            name="Noise posts",
+            nbinsx=settings.visualization.histogram_bins,
+            opacity=0.75,
+            marker_color="coral",
+        ))
+        fig.update_layout(barmode="overlay")
+    else:
+        fig.add_trace(go.Histogram(
+            x=scores_all.tolist(),
+            name="All posts",
+            nbinsx=settings.visualization.histogram_bins,
+            marker_color="steelblue",
+        ))
+
+    fig.add_vline(
+        x=threshold,
+        line_dash="dash",
+        line_color="crimson",
+        annotation_text=f"Threshold = {threshold}",
+        annotation_position="top right",
+    )
+    fig.update_layout(
+        title="AI-Tell Score Distribution",
+        xaxis_title="AI-Tell Score (0 = human-like, 1 = AI-like)",
+        yaxis_title="Posts",
+        template="plotly_white",
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+    )
+    _OUT_HTML.mkdir(parents=True, exist_ok=True)
+    fig.write_html(str(_OUT_HTML / "ai_tell_score_hist.html"))
+    logger.info("Saved AI-tell score histogram → %s", _OUT_HTML / "ai_tell_score_hist.html")
     return fig
